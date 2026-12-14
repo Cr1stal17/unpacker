@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Распаковщик</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Распаковщик">
+<meta name="theme-color" content="#00a86b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#eef7f2);--mut:light-dark(#555,#9fb8ab);--em:#00a86b;--pk:light-dark(#ffd6e0,#4a2430);--pkink:light-dark(#0b0b0b,#ffe3ea);--line:light-dark(#0b0b0b,#2c4a3b);--card:light-dark(#fff,#0a2118)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:2px solid var(--line);background:var(--card);border-radius:10px;padding:0 14px;font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--em);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--em);color:#04140d}
+header .wrap{display:flex;align-items:center;gap:12px;min-height:64px;flex-wrap:wrap}
+header h1{font-size:22px;font-weight:800;margin:0;line-height:1.05;flex:1}
+.inst{background:#04140d;color:#fff;padding:12px 0;font-size:15px}.inst .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.inst p{margin:0;flex:1 1 240px}.inst button{background:transparent;color:#fff;border-color:#fff}
+</style>
+<header><div class="wrap"><h1>Распаковщик</h1></div></header>
+<div class="inst" id="inst" hidden><div class="wrap"><p>Добавьте приложение на экран «Домой»: нажмите «Поделиться» в Safari, затем «На экран „Домой“». После этого оно работает и без интернета.</p><button id="instX">Понятно</button></div></div>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);border-bottom:2px solid var(--line)}
+.drop{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:32px 24px;min-height:44vh;border-right:2px solid var(--line);cursor:pointer;position:relative}
+.drop.over{background:color-mix(in srgb,var(--em) 14%,transparent)}
+.drop h2{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:800}
+.drop p{margin:0;color:var(--mut);max-width:34em}
+.pick{align-self:flex-start;background:#0b0b0b;color:#fff;border-color:#0b0b0b;font-size:18px;padding:0 22px;min-height:54px;pointer-events:none;display:inline-flex;align-items:center;border:2px solid #0b0b0b;border-radius:10px;font-weight:600}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px}
+.box{background:var(--pk);color:var(--pkink);padding:24px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.box dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
+.box dt{font-weight:800}.box dd{margin:0}
+@media(max-width:720px){.hero{grid-template-columns:1fr}.drop{border-right:0;border-bottom:2px solid var(--line);min-height:auto;padding:28px 16px}.box{padding:20px 16px}}
+</style>
+<section class="hero">
+  <label class="drop" id="drop">
+    <h2>Откройте архив ZIP или RAR</h2>
+    <p>Файл распаковывается прямо на вашем устройстве и никуда не отправляется. Можно перетащить архив сюда.</p>
+    <span class="pick">Выбрать архив</span>
+    <input type="file" id="fi" accept=".zip,.rar,.cbz,.cbr,application/zip,application/x-rar-compressed,application/vnd.rar">
+  </label>
+  <div class="box">
+    <dl>
+      <dt>ZIP</dt><dd>обычные архивы, русские имена файлов из Windows</dd>
+      <dt>RAR</dt><dd>RAR 4 и RAR 5, в том числе с паролем</dd>
+      <dt>Сохранить</dt><dd>в «Файлы» через «Поделиться», по одному или одним ZIP</dd>
+      <dt>Смотреть</dt><dd>фото, видео, музыку и текст без сохранения</dd>
+    </dl>
+  </div>
+</section>
+
+<style>
+.st{padding:16px 0;min-height:24px}
+.st .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bar{flex:1 1 200px;height:10px;border:2px solid var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--em)}
+.err{color:light-dark(#b00020,#ff8a9a);font-weight:600}
+.pw{display:none;gap:8px;flex-wrap:wrap;width:100%}
+.pw input{flex:1 1 220px;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);font-size:16px}
+</style>
+<section class="st" id="st" hidden><div class="wrap">
+  <span id="msg"></span><div class="bar" id="bar" hidden><i id="barI"></i></div>
+  <form class="pw" id="pw"><input type="password" id="pwI" placeholder="Пароль от архива" autocomplete="off"><button>Открыть</button></form>
+</div></section>
+
+<style>
+.res{padding-bottom:40px}
+.top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:8px 0 14px;position:sticky;top:0;background:var(--bg);z-index:2;border-bottom:2px solid var(--line)}
+.top h3{margin:0;font-size:20px;flex:1 1 100%;overflow-wrap:anywhere}
+.top input[type=search]{flex:1 1 180px;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);font-size:16px}
+.main{background:var(--em);border-color:var(--em);color:#04140d}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent)}
+li label{display:flex;align-items:center;justify-content:center;width:44px;height:44px}
+li input{width:22px;height:22px;accent-color:var(--em)}
+.nm{overflow-wrap:anywhere;font-weight:600}
+.nm small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.act{display:flex;gap:6px}
+.act button{padding:0 12px;font-size:15px}
+.dir{grid-column:1/-1;font-weight:800;padding:14px 0 4px;color:var(--mut);font-size:14px;border:0}
+.none{padding:24px 0;color:var(--mut)}
+</style>
+<section class="res wrap" id="res" hidden>
+  <div class="top">
+    <h3 id="aname"></h3>
+    <input type="search" id="q" placeholder="Поиск по именам" aria-label="Поиск по именам">
+    <button id="all">Выбрать все</button>
+    <button id="zip" class="main">Сохранить выбранные</button>
+    <button id="again">Другой архив</button>
+  </div>
+  <ul id="list"></ul>
+</section>
+
+<style>
+dialog{border:2px solid var(--line);border-radius:14px;padding:0;width:min(960px,96vw);max-height:92vh;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#000a}
+.dh{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:2px solid var(--line)}
+.dh b{flex:1;overflow-wrap:anywhere}
+.db{padding:12px;overflow:auto;max-height:calc(92vh - 70px);display:flex;justify-content:center}
+.db img,.db video{max-width:100%;max-height:78vh}
+.db pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;width:100%;font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0b0b0b;color:#fff;padding:12px 18px;border-radius:10px;max-width:90vw;z-index:9;display:none}
+</style>
+<dialog id="dlg"><div class="dh"><b id="dt"></b><button id="dsave">Сохранить</button><button id="dx">Закрыть</button></div><div class="db" id="dbody"></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script src="jszip.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const IMG={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',bmp:'image/bmp',svg:'image/svg+xml',heic:'image/heic'};
+const VID={mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',m4v:'video/mp4'};
+const AUD={mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg',aac:'audio/aac',flac:'audio/flac'};
+const TXT=new Set('txt md json csv xml html htm css js log ini cfg yml yaml srt nfo tsv'.split(' '));
+let files=[],arcName='',arcData=null,cur=null,url=null;
+
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ext=n=>(n.split('/').pop().match(/\.([^.]+)$/)||[])[1]?.toLowerCase()||'';
+const base=n=>n.split('/').pop();
+const size=b=>b<1024?b+' Б':b<1048576?(b/1024).toFixed(1)+' КБ':b<1073741824?(b/1048576).toFixed(1)+' МБ':(b/1073741824).toFixed(2)+' ГБ';
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
+function status(t,err,pct){$('st').hidden=false;const m=$('msg');m.textContent=t;m.className=err?'err':'';$('bar').hidden=pct==null;if(pct!=null)$('barI').style.width=pct+'%'}
+
+function decodeName(bytes){
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch(e){}
+  try{return new TextDecoder('ibm866').decode(bytes)}catch(e){}
+  return new TextDecoder('windows-1251').decode(bytes);
+}
+
+async function openFile(f){
+  if(!f)return;
+  arcName=f.name;files=[];$('res').hidden=true;$('pw').style.display='none';
+  status('Читаю '+f.name+'…',0,0);
+  try{arcData=new Uint8Array(await f.arrayBuffer())}catch(e){return status('Не удалось прочитать файл.',1)}
+  const sig=arcData.slice(0,4);
+  const isRar=sig[0]===0x52&&sig[1]===0x61&&sig[2]===0x72&&sig[3]===0x21;
+  const isZip=sig[0]===0x50&&sig[1]===0x4b;
+  if(isRar)return openRar('');
+  if(isZip)return openZip();
+  status('Это не похоже на ZIP или RAR. Поддерживаются только эти два формата.',1);
+}
+
+async function openZip(){
+  try{
+    status('Распаковываю ZIP…',0,5);
+    const z=await JSZip.loadAsync(arcData,{decodeFileName:decodeName});
+    const ents=Object.values(z.files).filter(e=>!e.dir);
+    let i=0;
+    for(const e of ents){
+      const data=await e.async('uint8array');
+      files.push({name:e.name,data,sel:true});
+      i++;if(i%5===0)status('Распаковываю ZIP… '+i+' из '+ents.length,0,Math.round(i/ents.length*100));
+    }
+    done();
+  }catch(e){
+    const m=String(e&&e.message||e);
+    status(/encrypt/i.test(m)?'Этот ZIP защищён паролем — такие ZIP пока не поддерживаются. RAR с паролем открывается.':'Не удалось распаковать ZIP: '+m,1);
+  }
+}
+
+function loadUnrar(){
+  if(window.Unrar)return Promise.resolve();
+  return new Promise((ok,no)=>{const s=document.createElement('script');s.src='unrar.js';s.onload=ok;s.onerror=()=>no(new Error('не загрузился модуль RAR'));document.head.appendChild(s)});
+}
+
+async function openRar(pw){
+  try{
+    status('Загружаю модуль RAR…',0,10);
+    await loadUnrar();
+    status('Распаковываю RAR…',0,40);
+    const ex=await window.Unrar.open(arcData.slice().buffer,pw);
+    const {files:it}=ex.extract();
+    for(const f of it){
+      if(f.fileHeader.flags.directory||!f.extraction)continue;
+      files.push({name:f.fileHeader.name.replace(/\\/g,'/'),data:f.extraction,sel:true});
+    }
+    done();
+  }catch(e){
+    const r=e&&(e.reason||e.message)||String(e);
+    if(/PASSWORD/i.test(r)){
+      files=[];
+      status(/BAD/i.test(r)?'Неверный пароль. Попробуйте ещё раз.':'Архив защищён паролем.',/BAD/i.test(r));
+      $('pw').style.display='flex';$('pwI').focus();return;
+    }
+    if(/VOLUME|EOPEN/i.test(r))return status('Это часть многотомного архива. Многотомные RAR пока не поддерживаются.',1);
+    status('Не удалось распаковать RAR: '+r,1);
+  }
+}
+
+function done(){
+  $('pw').style.display='none';
+  files.sort((a,b)=>a.name.localeCompare(b.name,'ru',{numeric:true}));
+  const tot=files.reduce((s,f)=>s+f.data.length,0);
+  status('Готово: '+files.length+' '+plural(files.length,'файл','файла','файлов')+', '+size(tot)+'.',0,null);
+  $('aname').textContent=arcName;$('q').value='';$('res').hidden=false;render();
+  $('res').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function plural(n,a,b,c){const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c}
+
+function canView(n){const x=ext(n);return IMG[x]||VID[x]||AUD[x]||TXT.has(x)||x==='pdf'}
+
+function render(){
+  const q=$('q').value.trim().toLowerCase();
+  const shown=files.map((f,i)=>({f,i})).filter(o=>!q||o.f.name.toLowerCase().includes(q));
+  if(!shown.length){$('list').innerHTML='<li class="none">'+(files.length?'Ничего не найдено.':'Архив пустой.')+'</li>';return upd()}
+  let last=null,h='';
+  for(const {f,i} of shown){
+    const d=f.name.includes('/')?f.name.slice(0,f.name.lastIndexOf('/')):'';
+    if(d!==last){if(d||last!==null)h+='<li class="dir">'+esc(d||'Корень архива')+'</li>';last=d}
+    h+='<li><label><input type="checkbox" data-c="'+i+'"'+(f.sel?' checked':'')+' aria-label="Выбрать"></label>'+
+      '<div class="nm">'+esc(base(f.name))+'<small>'+size(f.data.length)+'</small></div>'+
+      '<div class="act">'+(canView(f.name)?'<button data-v="'+i+'">Открыть</button>':'')+'<button data-s="'+i+'">Сохранить</button></div></li>';
+  }
+  $('list').innerHTML=h;upd();
+}
+function upd(){const n=files.filter(f=>f.sel).length;$('zip').textContent=n?'Сохранить выбранные ('+n+')':'Сохранить выбранные';$('zip').disabled=!n;$('all').textContent=files.length&&n===files.length?'Снять все':'Выбрать все'}
+
+const MIME=Object.assign({pdf:'application/pdf',zip:'application/zip',txt:'text/plain'},IMG,VID,AUD);
+const touch=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+async function save(name,data){
+  const file=new File([data],name,{type:MIME[ext(name)]||'application/octet-stream'});
+  if(touch&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});return true}
+    catch(e){if(e&&e.name==='AbortError')return false}
+  }
+  const u=URL.createObjectURL(file),a=document.createElement('a');
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Сохранено: '+name);return true;
+}
+async function saveOne(f){return save(base(f.name),f.data)}
+async function saveSel(){
+  const sel=files.filter(f=>f.sel);if(!sel.length)return;
+  if(sel.length===1)return saveOne(sel[0]);
+  const z=new JSZip();for(const f of sel)z.file(f.name,f.data);
+  status('Собираю ZIP…',0,0);
+  const out=await z.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:3}},m=>$('barI').style.width=m.percent.toFixed(0)+'%');
+  status('Готово: '+files.length+' '+plural(files.length,'файл','файла','файлов')+'.',0,null);
+  save(arcName.replace(/\.[^.]+$/,'')+' (выбранное).zip',out);
+}
+
+function view(f){
+  cur=f;const x=ext(f.name),b=$('dbody');if(url)URL.revokeObjectURL(url);url=null;
+  $('dt').textContent=base(f.name);b.textContent='';
+  const t=IMG[x]||VID[x]||AUD[x]||(x==='pdf'?'application/pdf':'');
+  if(TXT.has(x)){const p=document.createElement('pre');p.textContent=decodeName(f.data.subarray(0,2e6))+(f.data.length>2e6?'\n…':'');b.appendChild(p)}
+  else{
+    url=URL.createObjectURL(new Blob([f.data],{type:t}));
+    const el=document.createElement(IMG[x]?'img':VID[x]?'video':AUD[x]?'audio':'iframe');
+    el.src=url;if(!IMG[x]){el.controls=true;el.playsInline=true}
+    if(x==='pdf'){el.style.cssText='width:100%;height:75vh;border:0'}
+    el.alt=base(f.name);b.appendChild(el);
+  }
+  try{$('dlg').showModal()}catch(e){$('dlg').setAttribute('open','')}
+}
+function closeDlg(){$('dlg').close?.();$('dlg').removeAttribute('open');$('dbody').textContent='';if(url)URL.revokeObjectURL(url);url=null}
+
+const fi=$('fi'),drop=$('drop');
+fi.addEventListener('change',()=>{openFile(fi.files[0]);fi.value=''});
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');openFile(e.dataTransfer.files[0])});
+$('pw').addEventListener('submit',e=>{e.preventDefault();openRar($('pwI').value)});
+$('q').addEventListener('input',render);
+$('all').addEventListener('click',()=>{const v=!files.every(f=>f.sel);files.forEach(f=>f.sel=v);render()});
+$('zip').addEventListener('click',saveSel);
+$('again').addEventListener('click',()=>{window.scrollTo({top:0,behavior:'smooth'});fi.click()});
+$('list').addEventListener('change',e=>{const c=e.target.dataset.c;if(c!=null){files[c].sel=e.target.checked;upd()}});
+$('list').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.v)view(files[t.dataset.v]);if(t.dataset.s)saveOne(files[t.dataset.s])});
+$('dx').addEventListener('click',closeDlg);
+$('dlg').addEventListener('cancel',e=>{e.preventDefault();closeDlg()});
+$('dsave').addEventListener('click',()=>cur&&saveOne(cur));
+
+const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+let hid=false;try{hid=localStorage.getItem('instHidden')==='1'}catch(e){}
+if(touch&&!standalone&&!hid)$('inst').hidden=false;
+$('instX').addEventListener('click',()=>{$('inst').hidden=true;try{localStorage.setItem('instHidden','1')}catch(e){}});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.__test={openFile,files:()=>files};
+}
+</script>
+</body>
+</html>
